@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 FIFA World Cup - 赛程追踪</title>
+<style>
+:root {
+  --bg: #0f1923;
+  --surface: #1a2733;
+  --surface2: #213040;
+  --border: #2a3d50;
+  --text: #e8edf2;
+  --text2: #94a7b8;
+  --accent: #00a86b;
+  --accent2: #c8a951;
+  --danger: #e74c3c;
+  --live: #ff4444;
+  --radius: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh;
+}
+header {
+  background: linear-gradient(135deg, #003d26 0%, #006341 50%, #003d26 100%);
+  padding: 16px 20px; text-align: center; border-bottom: 3px solid var(--accent2);
+  position: sticky; top: 0; z-index: 100;
+}
+header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: .5px; }
+header .sub { font-size: .8rem; color: rgba(255,255,255,.7); margin-top: 2px; }
+
+nav.tabs {
+  display: flex; gap: 4px; padding: 12px 16px; background: var(--surface);
+  position: sticky; top: 80px; z-index: 99; overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+nav.tabs button {
+  flex: 1; min-width: 90px; padding: 10px 14px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text2); border-radius: 8px;
+  font-size: .85rem; cursor: pointer; white-space: nowrap; transition: all .2s;
+  font-family: inherit;
+}
+nav.tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+nav.tabs button:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+
+.container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+.filters select, .filters input {
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface2); color: var(--text); font-size: .85rem; font-family: inherit;
+  outline: none;
+}
+.filters select:focus, .filters input:focus { border-color: var(--accent); }
+.filters input { flex: 1; min-width: 140px; }
+.filters input::placeholder { color: var(--text2); }
+.badge-count { background: var(--accent); color: #fff; padding: 2px 10px; border-radius: 12px; font-size: .75rem; font-weight: 600; }
+
+.date-section { margin-bottom: 24px; }
+.date-header {
+  font-size: .85rem; font-weight: 700; color: var(--accent2); padding: 8px 0;
+  border-bottom: 1px solid var(--border); margin-bottom: 10px; display: flex;
+  justify-content: space-between; align-items: center;
+}
+
+.match-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .match-grid { grid-template-columns: 1fr 1fr; } }
+.match-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; cursor: pointer; transition: all .2s; position: relative;
+}
+.match-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.match-card.live { border-color: var(--live); animation: pulse 2s infinite; }
+.match-card.finished { opacity: .75; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,68,68,.3); } 50% { box-shadow: 0 0 12px 2px rgba(255,68,68,.15); } }
+.match-card .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.match-card .stage-tag { font-size: .7rem; padding: 2px 8px; border-radius: 4px; background: var(--surface2); color: var(--text2); }
+.match-card .group-tag { font-size: .7rem; padding: 2px 8px; border-radius: 4px; background: var(--accent); color: #fff; font-weight: 700; }
+.match-card .live-tag { font-size: .7rem; padding: 2px 8px; border-radius: 4px; background: var(--live); color: #fff; font-weight: 700; }
+.match-card .time-info { font-size: .78rem; color: var(--text2); }
+.match-card .teams { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; text-align: center; }
+.match-card .team { font-weight: 600; font-size: .95rem; }
+.match-card .team .f { font-size: 1.3rem; display: block; margin-bottom: 2px; }
+.match-card .vs { color: var(--text2); font-size: .8rem; font-weight: 700; }
+.match-card .score { font-size: 1.4rem; font-weight: 800; color: var(--accent2); letter-spacing: 2px; min-width: 40px; }
+.match-card .score.pending { font-size: .7rem; color: var(--text2); letter-spacing: 1px; }
+.match-card .venue-row { font-size: .72rem; color: var(--text2); margin-top: 6px; display: flex; justify-content: space-between; }
+.match-card .broadcast-row { font-size: .7rem; color: var(--text2); margin-top: 4px; }
+.match-card .broadcast-row span { color: var(--accent); }
+
+.empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+.empty .icon { font-size: 3rem; margin-bottom: 12px; }
+
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.7);
+  display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+}
+.modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 24px; max-width: 420px; width: 100%;
+}
+.modal h3 { margin-bottom: 16px; text-align: center; font-size: 1rem; }
+.modal .match-teams { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; margin-bottom: 20px; text-align: center; }
+.modal .match-teams .f { font-size: 2rem; display: block; margin-bottom: 4px; }
+.modal .match-teams .name { font-weight: 700; font-size: .9rem; }
+.modal .score-inputs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+.modal .score-inputs input {
+  width: 100%; padding: 14px 8px; text-align: center; font-size: 1.5rem; font-weight: 800;
+  border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text);
+  outline: none; font-family: inherit;
+}
+.modal .score-inputs input:focus { border-color: var(--accent); }
+.modal .score-inputs .dash { font-size: 1.5rem; color: var(--text2); }
+.modal .info-row { font-size: .8rem; color: var(--text2); text-align: center; margin-bottom: 16px; }
+.modal .btn-row { display: flex; gap: 10px; }
+.modal .btn-row button {
+  flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: .9rem; font-weight: 600;
+  cursor: pointer; font-family: inherit; transition: all .15s;
+}
+.btn-save { background: var(--accent); color: #fff; }
+.btn-save:hover { opacity: .85; }
+.btn-cancel { background: var(--surface2); color: var(--text2); border: 1px solid var(--border) !important; }
+.btn-cancel:hover { background: var(--border); }
+.btn-reset { background: var(--danger); color: #fff; font-size: .8rem !important; }
+.btn-reset:hover { opacity: .85; }
+
+.group-section { margin-bottom: 28px; }
+.group-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; color: var(--accent2); display: flex; align-items: center; gap: 8px; }
+.group-title .badge { background: var(--accent); color: #fff; padding: 2px 10px; border-radius: 6px; font-size: .8rem; }
+.standings-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.standings-table th {
+  background: var(--surface2); padding: 8px 6px; text-align: center; font-weight: 600;
+  color: var(--text2); font-size: .72rem; border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+.standings-table th:first-child { text-align: left; padding-left: 12px; }
+.standings-table td {
+  padding: 8px 6px; text-align: center; border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.standings-table td:first-child { text-align: left; padding-left: 12px; font-weight: 600; }
+.standings-table tr.qualified { background: rgba(0,168,107,.08); }
+.standings-table tr.qualified td:first-child { border-left: 3px solid var(--accent); }
+.standings-table tr.third-place { background: rgba(200,169,81,.06); }
+.standings-table tr.third-place td:first-child { border-left: 3px solid var(--accent2); }
+.standings-table .f-s { font-size: .9rem; margin-right: 4px; }
+.best-thirds { margin-top: 32px; }
+.best-thirds h3 { font-size: 1rem; margin-bottom: 12px; color: var(--accent2); }
+
+footer { text-align: center; padding: 20px; color: var(--text2); font-size: .75rem; border-top: 1px solid var(--border); margin-top: 40px; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--accent); color: #fff; padding: 10px 24px; border-radius: 20px;
+  font-size: .85rem; font-weight: 600; z-index: 2000; animation: fadeUp .3s ease;
+}
+@keyframes fadeUp { from { opacity:0; transform:translateX(-50%) translateY(10px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+
+.ad-banner {
+  margin: 0 auto 12px; max-width: 1100px; padding: 0 16px;
+}
+.ad-banner a {
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+  background: linear-gradient(135deg, #1a2733 0%, #1e3040 100%);
+  border: 1px solid var(--border); border-radius: 8px; text-decoration: none;
+  transition: border-color .2s;
+}
+.ad-banner a:hover { border-color: var(--accent); }
+.ad-banner .ad-tag {
+  font-size: .65rem; color: var(--text2); background: var(--surface2);
+  padding: 2px 8px; border-radius: 4px; flex-shrink: 0;
+}
+.ad-banner .ad-text { flex: 1; min-width: 0; }
+.ad-banner .ad-title { font-size: .82rem; font-weight: 600; color: var(--text); }
+.ad-banner .ad-desc { font-size: .7rem; color: var(--text2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-banner .ad-arrow { color: var(--accent); font-size: .9rem; flex-shrink: 0; }
+
+@media (max-width: 500px) {
+  header h1 { font-size: 1.1rem; }
+  nav.tabs button { font-size: .75rem; padding: 8px 10px; }
+  .match-grid { grid-template-columns: 1fr; }
+  .match-card .teams { gap: 6px; }
+  .match-card .team { font-size: .85rem; }
+  .standings-table { font-size: .7rem; }
+  .standings-table th, .standings-table td { padding: 6px 3px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏆 2026 FIFA World Cup</h1>
+  <div class="sub">Canada · Mexico · United States &nbsp;|&nbsp; June 11 – July 19</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="48h" class="active">⚡ 48小时内</button>
+  <button data-tab="all">📅 全部赛程</button>
+  <button data-tab="standings">📊 积分榜</button>
+</nav>
+
+<div class="ad-banner">
+  <a href="https://www.techorse.cn/" target="_blank" rel="noopener">
+    <span class="ad-text">
+      <span class="ad-title">北京中科金马科技股份有限公司</span>
+      <span class="ad-desc">AIoT智慧场景服务商 — 智慧酒店 · 智慧工厂 · 智慧楼宇全流程解决方案</span>
+    </span>
+    <span class="ad-arrow">›</span>
+  </a>
+</div>
+
+<main class="container" id="content"></main>
+
+<footer>
+  数据来源 FIFA 官方赛程。比赛比分保存在浏览器本地存储中。
+</footer>
+
+<script>
+// ==================== FLAG EMOJI GENERATOR ====================
+// Generate flag emoji from 2-letter ISO country code using regional indicator symbols
+function flagEmoji(code) {
+  var A = 'A'.charCodeAt(0);
+  return String.fromCodePoint(code.charCodeAt(0) - A + 0x1F1E6, code.charCodeAt(1) - A + 0x1F1E6);
+}
+
+// Country code mapping for teams
+var CC = {
+  'Mexico': 'MX', 'South Africa': 'ZA', 'South Korea': 'KR', 'Czechia': 'CZ',
+  'Canada': 'CA', 'Bosnia & Herzegovina': 'BA', 'Qatar': 'QA', 'Switzerland': 'CH',
+  'Brazil': 'BR', 'Morocco': 'MA', 'Haiti': 'HT', 'Scotland': 'GB',
+  'USA': 'US', 'Paraguay': 'PY', 'Australia': 'AU', 'Türkiye': 'TR',
+  'Germany': 'DE', 'Curaçao': 'CW', "Côte d'Ivoire": 'CI', 'Ecuador': 'EC',
+  'Netherlands': 'NL', 'Japan': 'JP', 'Sweden': 'SE', 'Tunisia': 'TN',
+  'Belgium': 'BE', 'Egypt': 'EG', 'Iran': 'IR', 'New Zealand': 'NZ',
+  'Spain': 'ES', 'Cape Verde': 'CV', 'Saudi Arabia': 'SA', 'Uruguay': 'UY',
+  'France': 'FR', 'Senegal': 'SN', 'Iraq': 'IQ', 'Norway': 'NO',
+  'Argentina': 'AR', 'Algeria': 'DZ', 'Austria': 'AT', 'Jordan': 'JO',
+  'Portugal': 'PT', 'DR Congo': 'CD', 'Uzbekistan': 'UZ', 'Colombia': 'CO',
+  'England': 'GB', 'Croatia': 'HR', 'Ghana': 'GH', 'Panama': 'PA',
+  'TBD': null
+};
+
+// Chinese team names
+var CN = {
+  'Mexico': '墨西哥', 'South Africa': '南非', 'South Korea': '韩国', 'Czechia': '捷克',
+  'Canada': '加拿大', 'Bosnia & Herzegovina': '波黑', 'Qatar': '卡塔尔', 'Switzerland': '瑞士',
+  'Brazil': '巴西', 'Morocco': '摩洛哥', 'Haiti': '海地', 'Scotland': '苏格兰',
+  'USA': '美国', 'Paraguay': '巴拉圭', 'Australia': '澳大利亚', 'Türkiye': '土耳其',
+  'Germany': '德国', 'Curaçao': '库拉索', "Côte d'Ivoire": '科特迪瓦', 'Ecuador': '厄瓜多尔',
+  'Netherlands': '荷兰', 'Japan': '日本', 'Sweden': '瑞典', 'Tunisia': '突尼斯',
+  'Belgium': '比利时', 'Egypt': '埃及', 'Iran': '伊朗', 'New Zealand': '新西兰',
+  'Spain': '西班牙', 'Cape Verde': '佛得角', 'Saudi Arabia': '沙特阿拉伯', 'Uruguay': '乌拉圭',
+  'France': '法国', 'Senegal': '塞内加尔', 'Iraq': '伊拉克', 'Norway': '挪威',
+  'Argentina': '阿根廷', 'Algeria': '阿尔及利亚', 'Austria': '奥地利', 'Jordan': '约旦',
+  'Portugal': '葡萄牙', 'DR Congo': '刚果(金)', 'Uzbekistan': '乌兹别克斯坦', 'Colombia': '哥伦比亚',
+  'England': '英格兰', 'Croatia': '克罗地亚', 'Ghana': '加纳', 'Panama': '巴拿马',
+  'TBD': '待定'
+};
+
+function getCN(team) { return CN[team] || team; }
+
+function getFlag(team) {
+  var code = CC[team];
+  if (!code) return '';
+  return flagEmoji(code);
+}
+
+// ==================== MATCH DATA ====================
+
+var GROUPS = ['A','B','C','D','E','F','G','H','I','J','K','L'];
+
+var STAGE_NAMES = {
+  group:'小组赛', round32:'32强赛', round16:'16强赛',
+  quarter:'1/4决赛', semi:'半决赛', third:'季军赛', final:'决赛'
+};
+
+var BROADCAST_CHINA = 'CCTV / Migu / 抖音';
+
+// Match data array: [id, date, timeET, group, stage, home, away, venue, city]
+var RAW = [
+  // ============ GROUP STAGE MATCHDAY 1 (June 11-17) ============
+  [1, '2026-06-11','15:00','A','group','Mexico','South Africa','Estadio Azteca','Mexico City'],
+  [2, '2026-06-11','22:00','A','group','South Korea','Czechia','Estadio Akron','Guadalajara'],
+  [3, '2026-06-12','15:00','B','group','Canada','Bosnia & Herzegovina','BMO Field','Toronto'],
+  [4, '2026-06-12','21:00','D','group','USA','Paraguay','SoFi Stadium','Los Angeles'],
+  [5, '2026-06-13','12:00','B','group','Qatar','Switzerland',"Levi's Stadium",'Santa Clara'],
+  [6, '2026-06-13','18:00','C','group','Brazil','Morocco','MetLife Stadium','East Rutherford'],
+  [7, '2026-06-13','21:00','C','group','Haiti','Scotland','Gillette Stadium','Foxborough'],
+  [8, '2026-06-13','21:00','D','group','Australia','Türkiye','BC Place','Vancouver'],
+  [9, '2026-06-14','13:00','E','group','Germany','Curaçao','NRG Stadium','Houston'],
+  [10,'2026-06-14','16:00','F','group','Netherlands','Japan','AT&T Stadium','Arlington'],
+  [11,'2026-06-14','19:00','E','group',"Côte d'Ivoire",'Ecuador','Lincoln Financial Field','Philadelphia'],
+  [12,'2026-06-14','22:00','F','group','Sweden','Tunisia','Estadio BBVA','Monterrey'],
+  [13,'2026-06-15','12:00','H','group','Spain','Cape Verde','Mercedes-Benz Stadium','Atlanta'],
+  [14,'2026-06-15','15:00','G','group','Belgium','Egypt','Lumen Field','Seattle'],
+  [15,'2026-06-15','18:00','H','group','Saudi Arabia','Uruguay','Hard Rock Stadium','Miami'],
+  [16,'2026-06-15','21:00','G','group','Iran','New Zealand','SoFi Stadium','Los Angeles'],
+  [17,'2026-06-16','15:00','I','group','France','Senegal','MetLife Stadium','East Rutherford'],
+  [18,'2026-06-16','18:00','I','group','Iraq','Norway','Gillette Stadium','Foxborough'],
+  [19,'2026-06-16','21:00','J','group','Argentina','Algeria','Arrowhead Stadium','Kansas City'],
+  [20,'2026-06-16','21:00','J','group','Austria','Jordan',"Levi's Stadium",'Santa Clara'],
+  [21,'2026-06-17','13:00','K','group','Portugal','DR Congo','NRG Stadium','Houston'],
+  [22,'2026-06-17','16:00','L','group','England','Croatia','AT&T Stadium','Arlington'],
+  [23,'2026-06-17','19:00','L','group','Ghana','Panama','BMO Field','Toronto'],
+  [24,'2026-06-17','22:00','K','group','Uzbekistan','Colombia','Estadio Azteca','Mexico City'],
+
+  // ============ GROUP STAGE MATCHDAY 2 (June 18-23) ============
+  [25,'2026-06-18','12:00','A','group','Czechia','South Africa','Mercedes-Benz Stadium','Atlanta'],
+  [26,'2026-06-18','15:00','B','group','Switzerland','Bosnia & Herzegovina','SoFi Stadium','Los Angeles'],
+  [27,'2026-06-18','18:00','B','group','Canada','Qatar','BC Place','Vancouver'],
+  [28,'2026-06-18','21:00','A','group','Mexico','South Korea','Estadio Akron','Guadalajara'],
+  [29,'2026-06-19','15:00','D','group','USA','Australia','Lumen Field','Seattle'],
+  [30,'2026-06-19','18:00','C','group','Scotland','Morocco','Gillette Stadium','Foxborough'],
+  [31,'2026-06-19','21:00','C','group','Brazil','Haiti','Lincoln Financial Field','Philadelphia'],
+  [32,'2026-06-19','21:00','D','group','Türkiye','Paraguay',"Levi's Stadium",'Santa Clara'],
+  [33,'2026-06-20','13:00','F','group','Netherlands','Sweden','NRG Stadium','Houston'],
+  [34,'2026-06-20','16:00','E','group','Germany',"Côte d'Ivoire",'BMO Field','Toronto'],
+  [35,'2026-06-20','20:00','E','group','Ecuador','Curaçao','Arrowhead Stadium','Kansas City'],
+  [36,'2026-06-20','23:00','F','group','Tunisia','Japan','Estadio BBVA','Monterrey'],
+  [37,'2026-06-21','12:00','H','group','Spain','Saudi Arabia','Mercedes-Benz Stadium','Atlanta'],
+  [38,'2026-06-21','15:00','G','group','Belgium','Iran','SoFi Stadium','Los Angeles'],
+  [39,'2026-06-21','18:00','H','group','Uruguay','Cape Verde','Hard Rock Stadium','Miami'],
+  [40,'2026-06-21','21:00','G','group','New Zealand','Egypt','BC Place','Vancouver'],
+  [41,'2026-06-22','13:00','J','group','Argentina','Austria','AT&T Stadium','Arlington'],
+  [42,'2026-06-22','17:00','I','group','France','Iraq','Lincoln Financial Field','Philadelphia'],
+  [43,'2026-06-22','20:00','I','group','Norway','Senegal','MetLife Stadium','East Rutherford'],
+  [44,'2026-06-22','23:00','J','group','Jordan','Algeria',"Levi's Stadium",'Santa Clara'],
+  [45,'2026-06-23','13:00','K','group','Portugal','Uzbekistan','NRG Stadium','Houston'],
+  [46,'2026-06-23','16:00','L','group','England','Ghana','Gillette Stadium','Foxborough'],
+  [47,'2026-06-23','19:00','L','group','Panama','Croatia','BMO Field','Toronto'],
+  [48,'2026-06-23','22:00','K','group','Colombia','DR Congo','Estadio Akron','Guadalajara'],
+
+  // ============ GROUP STAGE MATCHDAY 3 (June 24-27) ============
+  [49,'2026-06-24','15:00','B','group','Switzerland','Canada','BC Place','Vancouver'],
+  [50,'2026-06-24','15:00','B','group','Bosnia & Herzegovina','Qatar','Lumen Field','Seattle'],
+  [51,'2026-06-24','18:00','C','group','Scotland','Brazil','Hard Rock Stadium','Miami'],
+  [52,'2026-06-24','18:00','C','group','Morocco','Haiti','Mercedes-Benz Stadium','Atlanta'],
+  [53,'2026-06-24','21:00','A','group','Czechia','Mexico','Estadio Azteca','Mexico City'],
+  [54,'2026-06-24','21:00','A','group','South Africa','South Korea','Estadio BBVA','Monterrey'],
+  [55,'2026-06-25','16:00','E','group','Curaçao',"Côte d'Ivoire",'Lincoln Financial Field','Philadelphia'],
+  [56,'2026-06-25','16:00','E','group','Ecuador','Germany','MetLife Stadium','East Rutherford'],
+  [57,'2026-06-25','19:00','F','group','Japan','Sweden','AT&T Stadium','Arlington'],
+  [58,'2026-06-25','19:00','F','group','Tunisia','Netherlands','Arrowhead Stadium','Kansas City'],
+  [59,'2026-06-25','22:00','D','group','USA','Türkiye','SoFi Stadium','Los Angeles'],
+  [60,'2026-06-25','22:00','D','group','Paraguay','Australia',"Levi's Stadium",'Santa Clara'],
+  [61,'2026-06-26','15:00','I','group','Norway','France','Gillette Stadium','Foxborough'],
+  [62,'2026-06-26','15:00','I','group','Senegal','Iraq','BMO Field','Toronto'],
+  [63,'2026-06-26','20:00','H','group','Cape Verde','Saudi Arabia','NRG Stadium','Houston'],
+  [64,'2026-06-26','20:00','H','group','Uruguay','Spain','Estadio Akron','Guadalajara'],
+  [65,'2026-06-26','23:00','G','group','Egypt','Iran','Lumen Field','Seattle'],
+  [66,'2026-06-26','23:00','G','group','New Zealand','Belgium','BC Place','Vancouver'],
+  [67,'2026-06-27','17:00','L','group','Panama','England','MetLife Stadium','East Rutherford'],
+  [68,'2026-06-27','17:00','L','group','Croatia','Ghana','Lincoln Financial Field','Philadelphia'],
+  [69,'2026-06-27','19:30','K','group','Colombia','Portugal','Hard Rock Stadium','Miami'],
+  [70,'2026-06-27','19:30','K','group','DR Congo','Uzbekistan','Mercedes-Benz Stadium','Atlanta'],
+  [71,'2026-06-27','22:00','J','group','Algeria','Austria','Arrowhead Stadium','Kansas City'],
+  [72,'2026-06-27','22:00','J','group','Jordan','Argentina','AT&T Stadium','Arlington'],
+
+  // ============ ROUND OF 32 (June 28 - July 3) ============
+  [73,'2026-06-28','15:00',null,'round32','TBD','TBD','SoFi Stadium','Los Angeles'],
+  [74,'2026-06-29','13:00',null,'round32','TBD','TBD','NRG Stadium','Houston'],
+  [75,'2026-06-29','16:30',null,'round32','TBD','TBD','Gillette Stadium','Foxborough'],
+  [76,'2026-06-29','21:00',null,'round32','TBD','TBD','Estadio BBVA','Monterrey'],
+  [77,'2026-06-30','13:00',null,'round32','TBD','TBD','AT&T Stadium','Arlington'],
+  [78,'2026-06-30','17:00',null,'round32','TBD','TBD','MetLife Stadium','East Rutherford'],
+  [79,'2026-06-30','21:00',null,'round32','TBD','TBD','Estadio Azteca','Mexico City'],
+  [80,'2026-07-01','12:00',null,'round32','TBD','TBD','Mercedes-Benz Stadium','Atlanta'],
+  [81,'2026-07-01','16:00',null,'round32','TBD','TBD','Lumen Field','Seattle'],
+  [82,'2026-07-01','20:00',null,'round32','TBD','TBD',"Levi's Stadium",'Santa Clara'],
+  [83,'2026-07-02','15:00',null,'round32','TBD','TBD','SoFi Stadium','Los Angeles'],
+  [84,'2026-07-02','19:00',null,'round32','TBD','TBD','BMO Field','Toronto'],
+  [85,'2026-07-02','23:00',null,'round32','TBD','TBD','BC Place','Vancouver'],
+  [86,'2026-07-03','14:00',null,'round32','TBD','TBD','AT&T Stadium','Arlington'],
+  [87,'2026-07-03','18:00',null,'round32','TBD','TBD','Hard Rock Stadium','Miami'],
+  [88,'2026-07-03','21:30',null,'round32','TBD','TBD','Arrowhead Stadium','Kansas City'],
+
+  // ============ ROUND OF 16 (July 4-7) ============
+  [89,'2026-07-04','13:00',null,'round16','TBD','TBD','NRG Stadium','Houston'],
+  [90,'2026-07-04','17:00',null,'round16','TBD','TBD','Lincoln Financial Field','Philadelphia'],
+  [91,'2026-07-05','16:00',null,'round16','TBD','TBD','MetLife Stadium','East Rutherford'],
+  [92,'2026-07-05','20:00',null,'round16','TBD','TBD','Estadio Azteca','Mexico City'],
+  [93,'2026-07-06','15:00',null,'round16','TBD','TBD','AT&T Stadium','Arlington'],
+  [94,'2026-07-06','20:00',null,'round16','TBD','TBD','Lumen Field','Seattle'],
+  [95,'2026-07-07','12:00',null,'round16','TBD','TBD','Mercedes-Benz Stadium','Atlanta'],
+  [96,'2026-07-07','16:00',null,'round16','TBD','TBD','BC Place','Vancouver'],
+
+  // ============ QUARTER-FINALS (July 9-11) ============
+  [97,'2026-07-09','16:00',null,'quarter','TBD','TBD','Gillette Stadium','Foxborough'],
+  [98,'2026-07-10','15:00',null,'quarter','TBD','TBD','SoFi Stadium','Los Angeles'],
+  [99,'2026-07-11','17:00',null,'quarter','TBD','TBD','Hard Rock Stadium','Miami'],
+  [100,'2026-07-11','21:00',null,'quarter','TBD','TBD','Arrowhead Stadium','Kansas City'],
+
+  // ============ SEMI-FINALS (July 14-15) ============
+  [101,'2026-07-14','15:00',null,'semi','TBD','TBD','AT&T Stadium','Arlington'],
+  [102,'2026-07-15','15:00',null,'semi','TBD','TBD','Mercedes-Benz Stadium','Atlanta'],
+
+  // ============ THIRD PLACE + FINAL (July 18-19) ============
+  [103,'2026-07-18','17:00',null,'third','TBD','TBD','Hard Rock Stadium','Miami'],
+  [104,'2026-07-19','15:00',null,'final','TBD','TBD','MetLife Stadium','East Rutherford']
+];
+
+// Build match objects from raw data
+var MATCHES = RAW.map(function(r) {
+  return {
+    id: r[0], date: r[1], timeET: r[2], group: r[3], stage: r[4],
+    home: r[5], away: r[6], venue: r[7], city: r[8],
+    broadcast: BROADCAST_CHINA, homeScore: null, awayScore: null
+  };
+});
+
+// ==================== STATE ====================
+var STORAGE_KEY = 'wc2026_results_v2';
+var results = {};
+var currentTab = '48h';
+
+function loadResults() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) results = JSON.parse(raw);
+  } catch(e) { results = {}; }
+}
+function saveResults() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
+}
+function getResult(matchId) {
+  // API scores take priority (only for finished or live matches)
+  var api = apiScores[matchId];
+  if (api && (api.status === 'post' || api.status === 'in') &&
+      typeof api.homeScore === 'number' && typeof api.awayScore === 'number') {
+    return { homeScore: api.homeScore, awayScore: api.awayScore, source: 'api' };
+  }
+  var manual = results[matchId];
+  if (manual) return { homeScore: manual.homeScore, awayScore: manual.awayScore, source: 'manual' };
+  return null;
+}
+function setResult(matchId, homeScore, awayScore) {
+  if (homeScore === null) { delete results[matchId]; }
+  else { results[matchId] = { homeScore: homeScore, awayScore: awayScore }; }
+  saveResults();
+}
+
+loadResults();
+
+// ==================== AUTO-FETCH SCORES FROM ESPN API ====================
+var API_SCORES_KEY = 'wc2026_api_scores';
+var LAST_FETCH_KEY = 'wc2026_last_fetch';
+var apiScores = {};  // { matchId: { homeScore, awayScore, status } }
+var fetchTimer = null;
+var FETCH_INTERVAL_LIVE = 60 * 1000;     // 1 min during matches
+var FETCH_INTERVAL_IDLE = 30 * 60 * 1000; // 30 min when idle
+
+// ESPN team name → our internal name mapping
+var ESPN_NAME_MAP = {
+  'Mexico': 'Mexico', 'South Africa': 'South Africa', 'Korea Republic': 'South Korea',
+  'Czech Republic': 'Czechia', 'Canada': 'Canada', 'Bosnia and Herzegovina': 'Bosnia & Herzegovina',
+  'Qatar': 'Qatar', 'Switzerland': 'Switzerland', 'Brazil': 'Brazil', 'Morocco': 'Morocco',
+  'Haiti': 'Haiti', 'Scotland': 'Scotland', 'United States': 'USA',
+  'Paraguay': 'Paraguay', 'Australia': 'Australia', 'Turkey': 'Türkiye',
+  'Germany': 'Germany', 'Curaçao': 'Curaçao', "Côte d'Ivoire": "Côte d'Ivoire", 'Ecuador': 'Ecuador',
+  'Netherlands': 'Netherlands', 'Japan': 'Japan', 'Sweden': 'Sweden', 'Tunisia': 'Tunisia',
+  'Belgium': 'Belgium', 'Egypt': 'Egypt', 'Iran': 'Iran', 'New Zealand': 'New Zealand',
+  'Spain': 'Spain', 'Cape Verde Islands': 'Cape Verde', 'Saudi Arabia': 'Saudi Arabia',
+  'Uruguay': 'Uruguay', 'France': 'France', 'Senegal': 'Senegal', 'Iraq': 'Iraq',
+  'Norway': 'Norway', 'Argentina': 'Argentina', 'Algeria': 'Algeria', 'Austria': 'Austria',
+  'Jordan': 'Jordan', 'Portugal': 'Portugal', 'DR Congo': 'DR Congo',
+  'Uzbekistan': 'Uzbekistan', 'Colombia': 'Colombia', 'England': 'England',
+  'Croatia': 'Croatia', 'Ghana': 'Ghana', 'Panama': 'Panama'
+};
+
+function loadApiScores() {
+  try {
+    var raw = localStorage.getItem(API_SCORES_KEY);
+    if (raw) apiScores = JSON.parse(raw);
+  } catch(e) { apiScores = {}; }
+}
+
+function saveApiScores() {
+  localStorage.setItem(API_SCORES_KEY, JSON.stringify(apiScores));
+}
+
+function normalizeName(name) {
+  return ESPN_NAME_MAP[name] || name;
+}
+
+function findMatchId(dateStr, homeName, awayName) {
+  // Match by date + team names (normalized)
+  for (var i = 0; i < MATCHES.length; i++) {
+    var m = MATCHES[i];
+    if (m.date !== dateStr) continue;
+    if (m.home === 'TBD' || m.away === 'TBD') continue;
+    var hNorm = normalizeName(homeName);
+    var aNorm = normalizeName(awayName);
+    if ((m.home === hNorm && m.away === aNorm) ||
+        (m.home === aNorm && m.away === hNorm)) {
+      return m.id;
+    }
+  }
+  return null;
+}
+
+function fetchScoresFromESPN() {
+  var url = 'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard';
+  fetch(url)
+    .then(function(resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.json();
+    })
+    .then(function(data) {
+      if (!data.events || !data.events.length) return;
+      var hasLive = false;
+      data.events.forEach(function(evt) {
+        var dateStr = evt.date ? evt.date.substring(0, 10) : null;
+        if (!dateStr) return;
+        var state = evt.status && evt.status.type ? evt.status.type.state : 'pre';
+        var comps = evt.competitions || [];
+        comps.forEach(function(comp) {
+          var teams = comp.competitors || [];
+          if (teams.length < 2) return;
+          var homeTeam = null, awayTeam = null;
+          var homeScore = null, awayScore = null;
+          teams.forEach(function(t) {
+            var name = t.team && t.team.displayName ? t.team.displayName : '';
+            var score = t.score;
+            if (t.homeAway === 'home') { homeTeam = name; homeScore = score; }
+            else { awayTeam = name; awayScore = score; }
+          });
+          if (!homeTeam || !awayTeam) return;
+          var matchId = findMatchId(dateStr, homeTeam, awayTeam);
+          if (!matchId) return;
+          var scoreObj = { homeScore: null, awayScore: null, status: state };
+          if (state === 'post' || state === 'in') {
+            if (homeScore !== null && homeScore !== undefined && homeScore !== '') {
+              scoreObj.homeScore = parseInt(homeScore);
+            }
+            if (awayScore !== null && awayScore !== undefined && awayScore !== '') {
+              scoreObj.awayScore = parseInt(awayScore);
+            }
+          }
+          if (state === 'in') hasLive = true;
+          apiScores[matchId] = scoreObj;
+        });
+      });
+      saveApiScores();
+      localStorage.setItem(LAST_FETCH_KEY, new Date().toISOString());
+      // Update fetch interval based on whether matches are live
+      scheduleNextFetch(hasLive ? FETCH_INTERVAL_LIVE : FETCH_INTERVAL_IDLE);
+      render();
+    })
+    .catch(function(err) {
+      console.log('ESPN API fetch failed, using cached data:', err.message);
+      scheduleNextFetch(FETCH_INTERVAL_IDLE);
+      // Try fallback: highlighty API
+      tryFallbackAPI();
+    });
+}
+
+function tryFallbackAPI() {
+  // Try openfootball worldcup.json as fallback
+  var fallbackUrl = 'https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json';
+  fetch(fallbackUrl)
+    .then(function(resp) { return resp.json(); })
+    .then(function(data) {
+      // openfootball format: { rounds: [{ matches: [{ team1, team2, score1, score2, date }] }] }
+      // This data is typically just fixtures, not live scores
+      console.log('Fallback API: loaded openfootball schedule data');
+    })
+    .catch(function() {});
+}
+
+function scheduleNextFetch(interval) {
+  if (fetchTimer) clearTimeout(fetchTimer);
+  fetchTimer = setTimeout(fetchScoresFromESPN, interval);
+}
+
+// ==================== TIME HELPERS ====================
+function parseET(dateStr, timeET) {
+  var parts = timeET.split(':');
+  var h = parseInt(parts[0]), m = parseInt(parts[1]);
+  return new Date(dateStr + 'T' + timeET + ':00-04:00');
+}
+
+function formatTime(date) {
+  return date.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', hour12:false });
+}
+
+function formatDate(date) {
+  var days = ['周日','周一','周二','周三','周四','周五','周六'];
+  return date.getFullYear() + '年' + (date.getMonth()+1) + '月' + date.getDate() + '日 ' + days[date.getDay()];
+}
+
+function getKickoffDate(match) {
+  return parseET(match.date, match.timeET);
+}
+
+function isWithin48h(match) {
+  var kickoff = getKickoffDate(match);
+  var diffMs = kickoff - new Date();
+  var hours = diffMs / (1000*60*60);
+  return hours >= -3 && hours <= 48;
+}
+
+function isLive(match) {
+  // Check API status first
+  var api = apiScores[match.id];
+  if (api && api.status === 'in') return true;
+  // Fallback: time-based detection
+  var kickoff = getKickoffDate(match);
+  var diffMs = new Date() - kickoff;
+  var minutes = diffMs / (1000*60);
+  return minutes >= 0 && minutes < 135;
+}
+
+// ==================== STANDINGS ====================
+function computeStandings() {
+  var groups = {};
+  GROUPS.forEach(function(g) { groups[g] = {}; });
+
+  MATCHES.forEach(function(m) {
+    if (m.stage !== 'group') return;
+    if (m.home === 'TBD' || m.away === 'TBD') return;
+    var r = getResult(m.id);
+    if (!r || r.homeScore === null) return;
+
+    [m.home, m.away].forEach(function(t) {
+      if (!groups[m.group][t]) {
+        groups[m.group][t] = { team: t, gp: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 };
+      }
+    });
+
+    var h = groups[m.group][m.home];
+    var a = groups[m.group][m.away];
+    h.gp++; a.gp++;
+    h.gf += r.homeScore; h.ga += r.awayScore;
+    a.gf += r.awayScore; a.ga += r.homeScore;
+
+    if (r.homeScore > r.awayScore) { h.w++; h.pts += 3; a.l++; }
+    else if (r.homeScore < r.awayScore) { a.w++; a.pts += 3; h.l++; }
+    else { h.d++; a.d++; h.pts += 1; a.pts += 1; }
+  });
+
+  var result = {};
+  GROUPS.forEach(function(g) {
+    var arr = Object.values(groups[g]);
+    arr.forEach(function(t) { t.gd = t.gf - t.ga; });
+    arr.sort(function(a,b) { return b.pts-a.pts || b.gd-a.gd || b.gf-a.gf || a.team.localeCompare(b.team); });
+    result[g] = arr;
+  });
+  return result;
+}
+
+function computeBestThirds(standings) {
+  var thirds = [];
+  GROUPS.forEach(function(g) {
+    var arr = standings[g];
+    if (arr.length >= 3) thirds.push(Object.assign({}, arr[2], {group: g}));
+  });
+  thirds.sort(function(a,b) { return b.pts-a.pts || b.gd-a.gd || b.gf-a.gf; });
+  return thirds;
+}
+
+// ==================== RENDER ====================
+var content = document.getElementById('content');
+
+function render() {
+  if (currentTab === '48h') render48h();
+  else if (currentTab === 'all') renderAll();
+  else renderStandings();
+}
+
+// ---- Match card HTML ----
+function matchCard(m) {
+  var r = getResult(m.id);
+  var live = isLive(m);
+  var finished = r && r.homeScore !== null;
+  var kickoff = getKickoffDate(m);
+
+  var cls = 'match-card';
+  if (live && !finished) cls += ' live';
+  if (finished) cls += ' finished';
+
+  var scoreHTML = '';
+  if (finished) {
+    scoreHTML = '<span class="score">' + r.homeScore + ' - ' + r.awayScore + '</span>';
+  } else if (live) {
+    scoreHTML = '<span class="score pending">直播中</span>';
+  } else {
+    scoreHTML = '<span class="score pending">VS</span>';
+  }
+
+  var tagHTML = '';
+  if (live && !finished) {
+    tagHTML = '<span class="live-tag">直播</span>';
+  } else if (m.group) {
+    tagHTML = '<span class="group-tag">' + m.group + '组</span>';
+  } else {
+    tagHTML = '<span class="stage-tag">' + STAGE_NAMES[m.stage] + '</span>';
+  }
+
+  var hFlag = getFlag(m.home);
+  var aFlag = getFlag(m.away);
+  var hName = getCN(m.home);
+  var aName = getCN(m.away);
+  var dateStr = (kickoff.getMonth()+1) + '月' + kickoff.getDate() + '日 ';
+
+  return '<div class="' + cls + '" data-match-id="' + m.id + '">' +
+    '<div class="meta">' + tagHTML + '<span class="time-info">' + dateStr + formatTime(kickoff) + '</span></div>' +
+    '<div class="teams">' +
+      '<div class="team">' + (hFlag ? '<span class="f">' + hFlag + '</span>' : '') + hName + '</div>' +
+      scoreHTML +
+      '<div class="team">' + (aFlag ? '<span class="f">' + aFlag + '</span>' : '') + aName + '</div>' +
+    '</div>' +
+    '<div class="venue-row"><span>📍 ' + m.venue + ', ' + m.city + '</span>' + (finished ? '<span>终场</span>' : '') + '</div>' +
+    '<div class="broadcast-row">📺 直播: <span>' + m.broadcast + '</span></div>' +
+    '</div>';
+}
+
+// ---- 48h View ----
+function render48h() {
+  var now = new Date();
+  var upcoming = MATCHES.filter(function(m) { return isWithin48h(m); });
+  var liveMatches = upcoming.filter(function(m) { return isLive(m); });
+  var upcomingOnly = upcoming.filter(function(m) { return !isLive(m); });
+
+  // Build data source status line
+  var lastFetch = localStorage.getItem(LAST_FETCH_KEY);
+  var fetchStatus = '';
+  if (lastFetch) {
+    var fetchDate = new Date(lastFetch);
+    fetchStatus = '数据更新于 ' + formatTime(fetchDate) + ' · <a href="#" id="refresh-btn" style="color:var(--accent);text-decoration:none">刷新</a>';
+  } else {
+    fetchStatus = '<a href="#" id="refresh-btn" style="color:var(--accent);text-decoration:none">点击获取比赛数据</a>';
+  }
+
+  var html = '<div class="filters"><div style="display:flex;align-items:center;gap:8px">';
+  html += '<span style="color:var(--text2);font-size:.85rem">当前时间: <b style="color:var(--text)">' + formatDate(now) + ' ' + formatTime(now) + '</b></span>';
+  html += '</div>';
+  html += '<span class="badge-count" style="margin-left:auto">' + upcoming.length + ' 场比赛</span>';
+  html += '</div>';
+  html += '<div style="text-align:center;font-size:.72rem;color:var(--text2);margin-bottom:12px">' + fetchStatus + ' · 数据来源: ESPN</div>';
+
+  if (upcoming.length === 0) {
+    var future = MATCHES.filter(function(m) {
+      return getKickoffDate(m) > now;
+    }).sort(function(a,b) { return getKickoffDate(a) - getKickoffDate(b); }).slice(0, 8);
+
+    html += '<div class="empty"><div class="icon">📅</div><p>48小时内暂无比赛</p><p style="font-size:.8rem;margin-top:4px">以下是即将到来的最近比赛</p></div>';
+    if (future.length > 0) {
+      html += '<div class="date-section"><div class="date-header">🔜 最近比赛</div><div class="match-grid">';
+      future.forEach(function(m) { html += matchCard(m); });
+      html += '</div></div>';
+    }
+  } else {
+    if (liveMatches.length > 0) {
+      html += '<div class="date-section"><div class="date-header">🔴 进行中 <span style="color:var(--live)">直播中</span></div><div class="match-grid">';
+      liveMatches.forEach(function(m) { html += matchCard(m); });
+      html += '</div></div>';
+    }
+
+    var byDate = {};
+    upcomingOnly.forEach(function(m) {
+      if (!byDate[m.date]) byDate[m.date] = [];
+      byDate[m.date].push(m);
+    });
+    Object.keys(byDate).sort().forEach(function(d) {
+      var date = new Date(d + 'T00:00:00');
+      html += '<div class="date-section"><div class="date-header">📅 ' + formatDate(date) + '</div><div class="match-grid">';
+      byDate[d].sort(function(a,b) { return a.timeET.localeCompare(b.timeET); }).forEach(function(m) {
+        html += matchCard(m);
+      });
+      html += '</div></div>';
+    });
+  }
+  content.innerHTML = html;
+  bindCards();
+  var rb = document.getElementById('refresh-btn');
+  if (rb) rb.addEventListener('click', function(e) {
+    e.preventDefault();
+    fetchScoresFromESPN();
+    showToast('正在获取比赛数据...');
+  });
+}
+
+// ---- All Matches View ----
+function renderAll() {
+  var html = '<div class="filters">';
+  html += '<select id="filter-stage"><option value="all">全部阶段</option>';
+  Object.keys(STAGE_NAMES).forEach(function(k) {
+    html += '<option value="' + k + '">' + STAGE_NAMES[k] + '</option>';
+  });
+  html += '</select>';
+  html += '<select id="filter-group"><option value="all">全部小组</option>';
+  GROUPS.forEach(function(g) { html += '<option value="' + g + '">' + g + '组</option>'; });
+  html += '</select>';
+  html += '<input type="text" id="filter-team" placeholder="搜索球队...">';
+  html += '<span class="badge-count" id="filter-count"></span>';
+  html += '</div>';
+  html += '<div id="all-matches"></div>';
+  content.innerHTML = html;
+
+  function applyFilters() {
+    var stage = document.getElementById('filter-stage').value;
+    var group = document.getElementById('filter-group').value;
+    var team = document.getElementById('filter-team').value.toLowerCase().trim();
+
+    var filtered = MATCHES.slice();
+    if (stage !== 'all') filtered = filtered.filter(function(m) { return m.stage === stage; });
+    if (group !== 'all') filtered = filtered.filter(function(m) { return m.group === group; });
+    if (team) filtered = filtered.filter(function(m) {
+      var hn = getCN(m.home), an = getCN(m.away);
+      return m.home.toLowerCase().indexOf(team) !== -1 || m.away.toLowerCase().indexOf(team) !== -1
+          || hn.indexOf(team) !== -1 || an.indexOf(team) !== -1;
+    });
+
+    document.getElementById('filter-count').textContent = filtered.length + ' 场比赛';
+
+    var byDate = {};
+    filtered.forEach(function(m) {
+      if (!byDate[m.date]) byDate[m.date] = [];
+      byDate[m.date].push(m);
+    });
+    var sortedDates = Object.keys(byDate).sort();
+
+    var cards = '';
+    if (sortedDates.length === 0) {
+      cards = '<div class="empty"><div class="icon">🔍</div><p>没有匹配的比赛</p></div>';
+    } else {
+      sortedDates.forEach(function(d) {
+        var date = new Date(d + 'T00:00:00');
+        cards += '<div class="date-section"><div class="date-header">' + formatDate(date) + '</div><div class="match-grid">';
+        byDate[d].sort(function(a,b) { return a.timeET.localeCompare(b.timeET); }).forEach(function(m) {
+          cards += matchCard(m);
+        });
+        cards += '</div></div>';
+      });
+    }
+    document.getElementById('all-matches').innerHTML = cards;
+    bindCardsIn('all-matches');
+  }
+
+  document.getElementById('filter-stage').addEventListener('change', applyFilters);
+  document.getElementById('filter-group').addEventListener('change', applyFilters);
+  document.getElementById('filter-team').addEventListener('input', applyFilters);
+  applyFilters();
+}
+
+// ---- Standings View ----
+function renderStandings() {
+  var standings = computeStandings();
+  var bestThirds = computeBestThirds(standings);
+
+  var html = '<div style="margin-bottom:16px;color:var(--text2);font-size:.82rem">💡 点击比赛卡片录入比分，积分自动更新。小组前2名晋级32强，8个成绩最好的小组第3也晋级。</div>';
+
+  GROUPS.forEach(function(g) {
+    var teams = standings[g];
+    html += '<div class="group-section">';
+    html += '<div class="group-title">' + g + '组 <span class="badge">小组积分</span></div>';
+
+    if (teams.length === 0) {
+      html += '<p style="color:var(--text2);font-size:.8rem;padding:12px 0">暂无比赛结果，点击赛程卡片录入比分</p>';
+    } else {
+      html += '<div style="overflow-x:auto"><table class="standings-table"><thead><tr>';
+      html += '<th>球队</th><th>赛</th><th>胜</th><th>平</th><th>负</th><th>进球</th><th>失球</th><th>净胜</th><th>积分</th>';
+      html += '</tr></thead><tbody>';
+
+      teams.forEach(function(t, i) {
+        var rowCls = '';
+        if (i < 2) rowCls = 'qualified';
+        else if (i === 2) rowCls = 'third-place';
+        var f = getFlag(t.team);
+        html += '<tr class="' + rowCls + '">';
+        html += '<td>' + (f ? '<span class="f-s">' + f + '</span> ' : '') + getCN(t.team) + '</td>';
+        html += '<td>' + t.gp + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td>';
+        html += '<td>' + t.gf + '</td><td>' + t.ga + '</td><td>' + (t.gd > 0 ? '+' : '') + t.gd + '</td>';
+        html += '<td><b>' + t.pts + '</b></td>';
+        html += '</tr>';
+      });
+
+      html += '</tbody></table></div>';
+    }
+    html += '</div>';
+  });
+
+  if (bestThirds.length > 0) {
+    html += '<div class="best-thirds"><h3>🏅 小组第三排名 (前8晋级)</h3>';
+    html += '<div style="overflow-x:auto"><table class="standings-table"><thead><tr>';
+    html += '<th>球队</th><th>小组</th><th>赛</th><th>胜</th><th>平</th><th>负</th><th>进球</th><th>失球</th><th>净胜</th><th>积分</th>';
+    html += '</tr></thead><tbody>';
+    bestThirds.forEach(function(t, i) {
+      var rowCls = i < 8 ? 'qualified' : '';
+      var f = getFlag(t.team);
+      html += '<tr class="' + rowCls + '">';
+      html += '<td>' + (f ? '<span class="f-s">' + f + '</span> ' : '') + t.team + '</td>';
+      html += '<td>' + t.group + '</td>';
+      html += '<td>' + t.gp + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td>';
+      html += '<td>' + t.gf + '</td><td>' + t.ga + '</td><td>' + (t.gd > 0 ? '+' : '') + t.gd + '</td>';
+      html += '<td><b>' + t.pts + '</b></td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table></div></div>';
+  }
+
+  content.innerHTML = html;
+}
+
+// ---- Card click binding ----
+function bindCards() { bindCardsIn('content'); }
+function bindCardsIn(parentId) {
+  var parent = document.getElementById(parentId);
+  if (!parent) return;
+  var cards = parent.querySelectorAll('.match-card');
+  cards.forEach(function(card) {
+    card.addEventListener('click', function() {
+      openResultModal(parseInt(card.dataset.matchId));
+    });
+  });
+}
+
+// ---- Result Modal ----
+function openResultModal(matchId) {
+  var m = MATCHES.find(function(x) { return x.id === matchId; });
+  if (!m || (m.home === 'TBD' && m.away === 'TBD')) return;
+
+  var r = getResult(matchId);
+  var kickoff = getKickoffDate(m);
+  var existingHome = r ? r.homeScore : '';
+  var existingAway = r ? r.awayScore : '';
+
+  var overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML =
+    '<div class="modal">' +
+    '<h3>' + STAGE_NAMES[m.stage] + (m.group ? ' · ' + m.group + '组' : '') + '</h3>' +
+    '<div class="info-row">' + formatDate(kickoff) + ' ' + formatTime(kickoff) + ' · ' + m.venue + ', ' + m.city + '</div>' +
+    '<div class="match-teams">' +
+      '<div><span class="f">' + getFlag(m.home) + '</span><div class="name">' + getCN(m.home) + '</div></div>' +
+      '<div style="color:var(--text2);font-weight:700">VS</div>' +
+      '<div><span class="f">' + getFlag(m.away) + '</span><div class="name">' + getCN(m.away) + '</div></div>' +
+    '</div>' +
+    '<div class="score-inputs">' +
+      '<input type="number" id="modal-hs" value="' + existingHome + '" placeholder="-" min="0" max="99">' +
+      '<span class="dash">-</span>' +
+      '<input type="number" id="modal-as" value="' + existingAway + '" placeholder="-" min="0" max="99">' +
+    '</div>' +
+    '<div class="btn-row" style="margin-top:16px">' +
+      '<button class="btn-cancel" id="modal-cancel">取消</button>' +
+      (existingHome !== '' ? '<button class="btn-reset" id="modal-reset">清除比分</button>' : '') +
+      '<button class="btn-save" id="modal-save">保存比分</button>' +
+    '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+
+  var close = function() { overlay.remove(); };
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+  document.getElementById('modal-cancel').addEventListener('click', close);
+
+  var btnReset = document.getElementById('modal-reset');
+  if (btnReset) {
+    btnReset.addEventListener('click', function() {
+      setResult(matchId, null, null);
+      close();
+      render();
+      showToast('比分已清除');
+    });
+  }
+
+  document.getElementById('modal-save').addEventListener('click', function() {
+    var hs = document.getElementById('modal-hs').value;
+    var as = document.getElementById('modal-as').value;
+    if (hs === '' || as === '') { showToast('请输入两队比分'); return; }
+    var homeScore = parseInt(hs), awayScore = parseInt(as);
+    if (isNaN(homeScore) || isNaN(awayScore) || homeScore < 0 || awayScore < 0) {
+      showToast('请输入有效的比分'); return;
+    }
+    setResult(matchId, homeScore, awayScore);
+    close();
+    render();
+    showToast('比分已保存 ✓');
+  });
+
+  setTimeout(function() {
+    var inp = document.getElementById('modal-hs');
+    if (inp) inp.focus();
+  }, 100);
+}
+
+function showToast(msg) {
+  var existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function() { t.remove(); }, 2000);
+}
+
+// ==================== TAB SWITCHING ====================
+document.getElementById('tabs').addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  var tabs = document.querySelectorAll('#tabs button');
+  tabs.forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  currentTab = btn.dataset.tab;
+  render();
+});
+
+// ==================== KEYBOARD SHORTCUT ====================
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    var overlay = document.querySelector('.modal-overlay');
+    if (overlay) overlay.remove();
+  }
+});
+
+// ==================== INIT ====================
+loadApiScores();
+scheduleNextFetch(5000); // First fetch after 5 seconds
+render();
+</script>
+</body>
+</html>
